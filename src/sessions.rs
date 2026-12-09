@@ -48,10 +48,10 @@ fn get_sessions_from_dirs(session_dirs: &[&str]) -> Vec<Session> {
 
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.extension().is_some_and(|e| e == "desktop") {
-                if let Some(session) = parse_desktop_file(&path, session_type) {
-                    sessions.push(session);
-                }
+            if path.extension().is_some_and(|e| e == "desktop")
+                && let Some(session) = parse_desktop_file(&path, session_type)
+            {
+                sessions.push(session);
             }
         }
     }

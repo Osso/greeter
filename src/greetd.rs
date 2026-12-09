@@ -107,6 +107,54 @@ async fn post_auth_password(
     }
 }
 
+pub async fn authenticate(username: &str, password: &str) -> Result<AuthStatus, String> {
+    if is_fake_mode() {
+        info!("[FAKE] Authenticating {username}");
+        return if password == FAKE_PASSWORD {
+            Ok(AuthStatus::Success)
+        } else {
+            Err("Invalid password (use 'test' in fake mode)".to_string())
+        };
+    }
+
+    #[cfg(test)]
+    {
+        Err(format!("Missing {GREETD_SOCK} env var"))
+    }
+
+    #[cfg(not(test))]
+    {
+        let mut client = GreetdClient::connect().await?;
+        let response = client.create_session(username).await?;
+        handle_create_session_response(&mut client, response, password).await
+    }
+}
+
+pub async fn start_session(session: Option<Session>) -> Result<(), String> {
+    let session = session.ok_or("No session selected")?;
+
+    if is_fake_mode() {
+        info!("[FAKE] Would start session: {:?}", session.command);
+        return Ok(());
+    }
+
+    #[cfg(test)]
+    {
+        Err(format!("Missing {GREETD_SOCK} env var"))
+    }
+
+    #[cfg(not(test))]
+    {
+        let mut client = GreetdClient::connect().await?;
+        let response = client.start_session(session.command).await?;
+        match response {
+            Response::Success => Ok(()),
+            Response::Error { description, .. } => Err(description),
+            Response::AuthMessage { .. } => Err("Unexpected auth message".to_string()),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,53 +204,5 @@ mod tests {
         };
 
         start_session(Some(session)).await.unwrap();
-    }
-}
-
-pub async fn authenticate(username: &str, password: &str) -> Result<AuthStatus, String> {
-    if is_fake_mode() {
-        info!("[FAKE] Authenticating {username}");
-        return if password == FAKE_PASSWORD {
-            Ok(AuthStatus::Success)
-        } else {
-            Err("Invalid password (use 'test' in fake mode)".to_string())
-        };
-    }
-
-    #[cfg(test)]
-    {
-        Err(format!("Missing {GREETD_SOCK} env var"))
-    }
-
-    #[cfg(not(test))]
-    {
-        let mut client = GreetdClient::connect().await?;
-        let response = client.create_session(username).await?;
-        handle_create_session_response(&mut client, response, password).await
-    }
-}
-
-pub async fn start_session(session: Option<Session>) -> Result<(), String> {
-    let session = session.ok_or("No session selected")?;
-
-    if is_fake_mode() {
-        info!("[FAKE] Would start session: {:?}", session.command);
-        return Ok(());
-    }
-
-    #[cfg(test)]
-    {
-        Err(format!("Missing {GREETD_SOCK} env var"))
-    }
-
-    #[cfg(not(test))]
-    {
-        let mut client = GreetdClient::connect().await?;
-        let response = client.start_session(session.command).await?;
-        match response {
-            Response::Success => Ok(()),
-            Response::Error { description, .. } => Err(description),
-            Response::AuthMessage { .. } => Err("Unexpected auth message".to_string()),
-        }
     }
 }
