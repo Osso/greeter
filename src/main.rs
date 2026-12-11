@@ -22,6 +22,7 @@ use config::Config;
 use greetd::AuthStatus;
 use sessions::Session;
 
+#[cfg(not(test))]
 const PASSWORD_INPUT_ID: &str = "password";
 
 #[cfg(not(test))]
@@ -50,6 +51,7 @@ enum Message {
 }
 
 struct Greeter {
+    #[cfg(not(test))]
     sessions: Vec<Session>,
     username: String,
     password: String,
@@ -209,7 +211,6 @@ impl Greeter {
     #[cfg(test)]
     fn test_new() -> Self {
         Self {
-            sessions: vec![],
             username: String::new(),
             password: String::new(),
             selected_session: None,

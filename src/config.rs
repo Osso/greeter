@@ -3,6 +3,7 @@ use std::fs;
 use std::path::Path;
 use tracing::{info, warn};
 
+#[cfg(not(test))]
 const CONFIG_PATH: &str = "/etc/greeter.toml";
 
 #[derive(Debug, Default, Deserialize)]
@@ -14,6 +15,7 @@ pub struct Config {
 }
 
 impl Config {
+    #[cfg(not(test))]
     pub fn load() -> Self {
         Self::load_from_path(Path::new(CONFIG_PATH), CONFIG_PATH)
     }

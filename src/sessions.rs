@@ -2,6 +2,7 @@ use std::fmt;
 use std::fs;
 use std::path::PathBuf;
 
+#[cfg(not(test))]
 const SESSION_DIRS: &[&str] = &[
     "/usr/share/wayland-sessions",
     "/usr/share/xsessions",
@@ -28,6 +29,7 @@ impl fmt::Display for Session {
     }
 }
 
+#[cfg(not(test))]
 pub fn get_sessions() -> Vec<Session> {
     get_sessions_from_dirs(SESSION_DIRS)
 }
